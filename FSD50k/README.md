@@ -13,8 +13,9 @@ data/
     │   ├── tr.csv
     │   ├── val.csv
     │   ├── eval.csv
-    │   ├── lbl_map.json
-    │   └── ...  # WAV paths referenced by the manifests
+    │   └── lbl_map.json
+    ├── dev_22050_chunks/  # WAV files referenced by tr.csv and val.csv
+    ├── eval_22050_chunks/ # WAV files referenced by eval.csv
     └── noise_22050/  # optional background noise
 ```
 

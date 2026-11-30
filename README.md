@@ -1,6 +1,16 @@
 # NAS-Bench-360-Clean
 
-Standalone PyTorch references for the ten tasks in [NAS-Bench-360](https://nb360.ml.cmu.edu/). The task folders adapt expert baselines and use dataset split rules from the [upstream benchmark](https://github.com/rtu715/NAS-Bench-360). Each task README documents the data layout, splits, input and output shapes, and evaluation metric.
+This repository provides standalone PyTorch task projects for [pi-evoresearch](https://github.com/ZaberKo/pi-evoresearch) experiments on [NAS-Bench-360](https://nb360.ml.cmu.edu/). The ten projects adapt expert baselines and use dataset split rules from the [upstream benchmark](https://github.com/rtu715/NAS-Bench-360). Each task README documents the data layout, splits, input and output shapes, and evaluation metric.
+
+## Download datasets
+
+From the repository root, download all ten datasets with one command.
+
+```bash
+uv run download_datasets.py
+```
+
+The downloader places the files in each task's `data/` directory. To download a subset, pass task names, for example `uv run download_datasets.py CIFAR100 NinaPro`. Allow disk space for both the archives and the extracted files. The FSD50K archive alone is about 24 GiB. See the [benchmark website](https://nb360.ml.cmu.edu/#datasets) for the original sources.
 
 ## Tasks
 
@@ -17,7 +27,7 @@ Standalone PyTorch references for the ten tasks in [NAS-Bench-360](https://nb360
 
 ## Run a task
 
-Download the data from the [benchmark website](https://nb360.ml.cmu.edu/#datasets) or the [upstream resources section](https://github.com/rtu715/NAS-Bench-360#resources). Arrange the files according to the task README. For example, with CIFAR-100 under `CIFAR100/data/`:
+After downloading the data, run CIFAR-100 from the repository root.
 
 ```bash
 cd CIFAR100
