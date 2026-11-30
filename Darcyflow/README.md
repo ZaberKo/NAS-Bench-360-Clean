@@ -1,0 +1,16 @@
+# Task: NAS-Bench-360 Darcy Flow
+
+Predict the solution field of the Darcy equation from a permeability coefficient field. Metric and loss: mean per-sample relative L2 error in physical units, lower is better.
+
+## Data
+
+Data root: `./data`, containing the coefficient and solution arrays in two MATLAB files.
+
+```text
+data/
+├── piececonst_r421_N1024_smooth1.mat
+└── piececonst_r421_N1024_smooth2.mat
+```
+
+- Splits: use `coeff` and `sol` at indices `[0:900]` for `train` and `[900:1000]` for `val` in `smooth1`. Use `[0:100]` in `smooth2` for `test`.
+- Input: `(B, 85, 85, 1)` float32 coefficient fields. The loader takes every fifth point of the original 421×421 grid. The reference training script then normalizes coefficients using training statistics. Output: `(B, 85, 85, 1)` solution values in physical units.
