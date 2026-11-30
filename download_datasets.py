@@ -57,7 +57,7 @@ DATASETS = {
     "CIFAR100": (
         Download(
             "cifar-100-python.tar.gz",
-            "https://www.cs.toronto.edu/~kriz/cifar-100-python.tar.gz",
+            "https://storage.googleapis.com/tensorflow/tf-keras-datasets/cifar-100-python.tar.gz",
             Layout(
                 "cifar-100-python/meta",
                 ("cifar-100-python/train", "cifar-100-python/test", "cifar-100-python/meta"),
@@ -256,6 +256,10 @@ def main() -> int:
         except Exception as error:
             failed = True
             print(f"[{task}] {error}", file=sys.stderr)
+            response = getattr(error, "response", None)
+            # gdown can reject a resume without exposing the HTTP status.
+            if isinstance(error, gdown.DownloadError) or getattr(response, "status_code", None) in (403, 429):
+                break
     return int(failed)
 
 

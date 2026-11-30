@@ -12,6 +12,8 @@ uv run download_datasets.py
 
 The downloader places the files in each task's `data/` directory. To download a subset, pass task names, for example `uv run download_datasets.py CIFAR100 NinaPro`. Allow disk space for both the archives and the extracted files. The FSD50K archive alone is about 24 GiB. See the [benchmark website](https://nb360.ml.cmu.edu/#datasets) for the original sources.
 
+Downloads use one HTTP connection at a time. Rerun the same command to resume an interrupted download when the server supports it. If Google Drive denies or rate-limits a request, the downloader stops and keeps the partial file.
+
 ## Tasks
 
 - [CIFAR-100](CIFAR100/README.md)
