@@ -30,20 +30,6 @@ Each `data.py` exposes `load_split(root, split)` for loading `train`, `val`, or 
 
 The [prompt template](seed_prompt.md) uses a task folder as a reference for data loading and the train/validation workflow when building a new model independently.
 
-## Citation
+## Acknowledgments
 
-If you use this repository, cite the original NAS-Bench-360 paper ([NeurIPS 2022 proceedings](https://papers.neurips.cc/paper_files/paper/2022/hash/506630e4a43bb9d64a49f98b9ba934e9-Abstract-Datasets_and_Benchmarks.html)).
-
-```bibtex
-@inproceedings{tu2022nasbench,
-  title = {{NAS}-Bench-360: Benchmarking Neural Architecture Search on Diverse Tasks},
-  author = {Renbo Tu and Nicholas Roberts and Mikhail Khodak and Junhong Shen and Frederic Sala and Ameet Talwalkar},
-  booktitle = {Thirty-sixth Conference on Neural Information Processing Systems Datasets and Benchmarks Track},
-  year = {2022},
-  url = {https://openreview.net/forum?id=xUXTbq6gWsB}
-}
-```
-
-## Licensing
-
-The [upstream NAS-Bench-360 license](LICENSE-NAS-BENCH-360) and the license notices in the individual task directories apply to the respective adapted code. Refer to the benchmark website for the dataset terms.
+We thank Renbo Tu, Nicholas Roberts, Mikhail Khodak, Junhong Shen, Frederic Sala, and Ameet Talwalkar for releasing [NAS-Bench-360](https://openreview.net/forum?id=xUXTbq6gWsB) (NeurIPS 2022) and its reference implementations.
