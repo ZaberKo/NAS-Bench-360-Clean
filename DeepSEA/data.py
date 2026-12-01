@@ -1,5 +1,7 @@
 """Load one dataset split for DeepSEA."""
 
+from pathlib import Path
+
 import numpy as np
 import torch
 from torch.utils.data import Dataset
@@ -20,5 +22,5 @@ class SequenceDataset(Dataset):
 def load_split(root, split):
     if split not in {"train", "val", "test"}:
         raise ValueError(f"Unknown data split: {split}")
-    with np.load(root / "deepsea_filtered.npz", allow_pickle=False) as data:
+    with np.load(Path(root) / "deepsea_filtered.npz", allow_pickle=False) as data:
         return SequenceDataset(data[f"x_{split}"], data[f"y_{split}"])

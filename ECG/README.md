@@ -12,4 +12,4 @@ data/
 ```
 
 - Splits: partition the original recordings approximately 80/10/10 into `train`, `val`, and `test`. First hold out 20%, then split that portion in half. Both shuffles use random state 0. Normalize and window recordings within each split.
-- Input: `(B, 1, 1000)` float32 ECG windows. Output: `(B, 4)` logits per window. Evaluation groups windows by recording ID.
+- Input: `(B, 1, 1000)` float32 ECG windows. The original benchmark uses the ground-truth rhythm class to set the window stride, including for `val` and `test`. Output: `(B, 4)` logits per window. Evaluation groups windows by recording ID.

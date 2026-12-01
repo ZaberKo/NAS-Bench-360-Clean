@@ -13,4 +13,4 @@ data/
 ```
 
 - Splits: `train` = first 800,000 rows of the training file, `val` = last 100,000, `test` = independent 100,000 rows in the test file.
-- Task input: one length-46 float32 series per sample, standardized per series. Labels are remapped from 1–24 to 0–23. Output: `(B, 24)` logits.
+- Task input: `(B, 46)` float32 time series, standardized per series. Labels are remapped from 1–24 to 0–23. Output: `(B, 24)` logits.

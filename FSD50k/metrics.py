@@ -18,6 +18,12 @@ def evaluate(model, batches):
 
     scores, labels = [], []
     for inputs, target, *_ in batches:
-        scores.append(model(inputs.squeeze(0)).mean(0).sigmoid().cpu().numpy())
-        labels.append(target.squeeze(0).cpu().numpy())
-    return 1 - average_precision_score(np.stack(labels), np.stack(scores), average="macro")
+        scores.append(model(inputs.squeeze(0)).mean(0).sigmoid().detach().cpu().numpy())
+        labels.append(target.squeeze(0).detach().cpu().numpy())
+    if not labels:
+        return float("nan")
+    y_true, y_score = np.stack(labels), np.stack(scores)
+    valid = y_true.sum(axis=0) > 0
+    if not valid.any():
+        return float("nan")
+    return 1 - average_precision_score(y_true[:, valid], y_score[:, valid], average="macro")

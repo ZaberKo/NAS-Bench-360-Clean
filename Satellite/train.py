@@ -15,9 +15,16 @@ import metrics
 import model as architecture
 
 
+def seed_worker(worker_id):
+    worker_seed = torch.initial_seed() % (2 ** 32)
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
+
+
 def train_epoch(model, loader, optimizer, device):
     model.train()
     total = 0.0
+    samples = 0
     for inputs, targets, *_ in loader:
         inputs, targets = inputs.to(device), targets.to(device)
         optimizer.zero_grad(set_to_none=True)
@@ -29,7 +36,8 @@ def train_epoch(model, loader, optimizer, device):
         if hasattr(architecture, "after_step"):
             architecture.after_step(model)
         total += loss.item() * len(inputs)
-    return total / len(loader.dataset)
+        samples += len(inputs)
+    return total / samples
 
 
 @torch.inference_mode()
@@ -41,12 +49,15 @@ def validate(model, loader, device):
     )
     if hasattr(metrics, "evaluate"):
         return float(metrics.evaluate(model, batches))
-    correct = sum((model(inputs).argmax(1) == targets).sum().item()
-                  for inputs, targets in batches)
-    return 1 - correct / len(loader.dataset)
+    correct = 0
+    samples = 0
+    for inputs, targets, *_ in batches:
+        correct += (model(inputs).argmax(1) == targets).sum().item()
+        samples += len(inputs)
+    return 1 - correct / samples if samples else float("nan")
 
 
-def make_loader(dataset, args, training):
+def make_loader(dataset, args, device, training):
     if not len(dataset):
         raise ValueError("The requested split is empty.")
     if training and getattr(architecture, "REQUIRES_BATCH_NORM", False) and len(dataset) < 2:
@@ -54,11 +65,14 @@ def make_loader(dataset, args, training):
     batch_size = args.batch_size
     if not training:
         batch_size = min(batch_size, getattr(metrics, "EVAL_BATCH_SIZE", batch_size))
+    # ROCKET starts a Numba thread pool before the loader workers are started.
     return DataLoader(
         dataset, batch_size=batch_size, shuffle=training, num_workers=args.workers,
+        worker_init_fn=seed_worker if args.workers else None,
+        multiprocessing_context="spawn" if args.workers else None,
         drop_last=training and getattr(architecture, "REQUIRES_BATCH_NORM", False)
         and len(dataset) % batch_size == 1 and len(dataset) > 1,
-        pin_memory=args.device.startswith("cuda"),
+        pin_memory=device.type == "cuda",
     )
 
 
@@ -82,10 +96,13 @@ def main():
     parser.add_argument("--seed", type=int, default=2)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
-    if min(args.epochs, args.batch_size) < 1 or args.workers < 0 or not args.lr > 0:
-        parser.error("Use positive epochs, batch size and learning rate, and nonnegative workers.")
+    if (min(args.epochs, args.batch_size) < 1 or args.workers < 0
+            or not (math.isfinite(args.lr) and args.lr > 0)):
+        parser.error("Use positive finite epochs, batch size and learning rate, and nonnegative workers.")
     if args.batch_size < 2 and getattr(architecture, "REQUIRES_BATCH_NORM", False):
         parser.error("This model needs at least two samples per training batch.")
+    if (args.output_dir / "metrics.json").exists() or (args.output_dir / "checkpoint.pt").exists():
+        parser.error("Use a fresh --output-dir for training.")
 
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -98,30 +115,33 @@ def main():
     if hasattr(architecture, "transform_dataset"):
         train_data = architecture.transform_dataset(train_data, fitted)
         val_data = architecture.transform_dataset(val_data, fitted)
-    train_loader = make_loader(train_data, args, True)
-    val_loader = make_loader(val_data, args, False)
+    train_loader = make_loader(train_data, args, device, True)
+    val_loader = make_loader(val_data, args, device, False)
     model = architecture.build_model(fitted).to(device)
     optimizer = architecture.make_optimizer(model, args.lr) if hasattr(architecture, "make_optimizer") else (
         torch.optim.Adam(model.parameters(), lr=args.lr)
     )
     scheduler = architecture.make_scheduler(optimizer, args.epochs) if hasattr(architecture, "make_scheduler") else None
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    if (args.output_dir / "metrics.json").exists() or (args.output_dir / "checkpoint.pt").exists():
-        parser.error("Use a fresh --output-dir for training.")
     checkpoint = args.output_dir / "checkpoint.pt"
     best = math.inf
+    best_epoch = 0
     for epoch in range(1, args.epochs + 1):
         loss = train_epoch(model, train_loader, optimizer, device)
         score = validate(model, val_loader, device)
         if not math.isfinite(score):
             raise ValueError(f"{metrics.METRIC} on val is undefined.")
         if scheduler is not None:
-            scheduler.step()
+            if isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+                scheduler.step(score)
+            else:
+                scheduler.step()
         print(json.dumps({"epoch": epoch, "train_loss": loss, metrics.METRIC: score}), flush=True)
         if score < best:
             best = score
+            best_epoch = epoch
             torch.save({"model": model.state_dict(), "fitted": fitted}, checkpoint)
-            write_validation_metrics(args.output_dir, score, epoch)
+    write_validation_metrics(args.output_dir, best, best_epoch)
 
 
 if __name__ == "__main__":

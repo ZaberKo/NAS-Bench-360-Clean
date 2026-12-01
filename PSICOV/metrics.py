@@ -11,6 +11,8 @@ EVAL_BATCH_SIZE = 1
 
 
 def loss(predictions, targets):
+    if predictions.shape != targets.shape:
+        raise ValueError(f"Expected predictions shape {tuple(targets.shape)}, got {tuple(predictions.shape)}.")
     residual = predictions - targets
     return (residual + F.softplus(-2 * residual) - np.log(2)).mean()
 
@@ -34,7 +36,8 @@ def evaluate(model, batches):
         predictions = tiled_prediction(model, inputs)
         predictions = ((predictions + predictions.transpose(1, 2)) / 2).clamp_min(0.01)
         targets, predictions = targets[:, 5:-5, 5:-5], predictions[:, 5:-5, 5:-5]
-        valid = (targets <= 8).triu(diagonal=24)
-        if valid.any():
-            errors.append((predictions - targets).abs()[valid].mean().item())
+        for prediction, target in zip(predictions, targets):
+            valid = (target <= 8).triu(diagonal=24)
+            if valid.any():
+                errors.append((prediction - target).abs()[valid].mean().item())
     return np.mean(errors) if errors else float("nan")

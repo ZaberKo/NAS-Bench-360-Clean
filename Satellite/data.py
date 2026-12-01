@@ -1,5 +1,7 @@
 """Load one dataset split for Satellite."""
 
+from pathlib import Path
+
 import numpy as np
 import torch
 from torch.utils.data import Dataset
@@ -13,6 +15,7 @@ def normalize(x):
 
 
 def arrays(root, split):
+    root = Path(root)
     source = "test" if split == "test" else "train"
     values = np.load(root / f"satellite_{source}.npy", allow_pickle=True).item()
     x, y = values["data"], values["label"]
@@ -21,7 +24,8 @@ def arrays(root, split):
     if source == "test" and len(x) != HOLDOUT_SIZE:
         raise ValueError("Expected 100,000 samples in the official satellite_test.npy.")
     indices = {"train": slice(None, -HOLDOUT_SIZE), "val": slice(-HOLDOUT_SIZE, None)}
-    return x[indices.get(split, slice(None))], y[indices.get(split, slice(None))]
+    selected = indices.get(split, slice(None))
+    return x[selected].copy(), y[selected].copy()
 
 
 class SatelliteSeries(Dataset):

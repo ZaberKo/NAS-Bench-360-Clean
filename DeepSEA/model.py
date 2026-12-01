@@ -21,7 +21,8 @@ class DeepSEA(nn.Module):
 
     def forward(self, x):
         x = self.dropout1(F.max_pool1d(self.conv1(F.pad(x, (3, 4))).relu(), 4, ceil_mode=True))
-        x = self.dropout1(F.max_pool1d(self.conv2(F.pad(x, (3, 4))).relu(), 4, ceil_mode=True))
+        # TensorFlow SAME pooling pads the 250 positions by one on each side.
+        x = self.dropout1(F.max_pool1d(self.conv2(F.pad(x, (3, 4))).relu(), 4, padding=1))
         x = self.dropout2(self.conv3(F.pad(x, (3, 4))).relu())
         return self.output(self.hidden(x.transpose(1, 2).flatten(1)).relu())
 

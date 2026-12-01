@@ -5,7 +5,14 @@ METRIC = "relative_l2"
 
 
 def relative_errors(predictions, targets):
-    errors = (predictions.squeeze(-1) - targets).flatten(1).norm(dim=1)
+    if predictions.ndim == targets.ndim + 1 and predictions.shape[-1] == 1:
+        predictions = predictions.squeeze(-1)
+    if predictions.shape != targets.shape:
+        raise ValueError(
+            f"Expected predictions shape {tuple(targets.shape)} (or with trailing size-1 channel), "
+            f"got {tuple(predictions.shape)}."
+        )
+    errors = (predictions - targets).flatten(1).norm(dim=1)
     return errors / targets.flatten(1).norm(dim=1).clamp_min(1e-12)
 
 
@@ -19,4 +26,4 @@ def evaluate(model, batches):
         errors = relative_errors(model(inputs), targets)
         total += errors.sum().item()
         count += len(errors)
-    return total / count
+    return total / count if count else float("nan")

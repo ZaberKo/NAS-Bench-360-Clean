@@ -10,7 +10,7 @@ BATCH_SIZE, EPOCHS, LEARNING_RATE = 128, 205, 0.001
 class AttentionModel(nn.Module):
     def __init__(self, steps, features):
         super().__init__()
-        self.embed = nn.Sequential(nn.BatchNorm1d(steps, momentum=0.01),
+        self.embed = nn.Sequential(nn.BatchNorm1d(steps, eps=1e-3, momentum=0.01),
                                    nn.Linear(features, 128), nn.Mish(), nn.LayerNorm(128))
         self.temporal = nn.Linear(steps, steps)
         sizes = (128, 500, 500, 2000)

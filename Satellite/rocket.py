@@ -22,7 +22,7 @@ def apply_kernel(X, weights, length, bias, dilation, padding):
     output_length = (input_length + (2 * padding)) - ((length - 1) * dilation)
 
     _ppv = 0
-    _max = -np.inf
+    _max = 0.0
 
     end = (input_length + padding) - ((length - 1) * dilation)
 
@@ -40,7 +40,7 @@ def apply_kernel(X, weights, length, bias, dilation, padding):
 
             index = index + dilation
 
-        if _sum > _max:
+        if i == -padding or _sum > _max:
             _max = _sum
 
         if _sum > 0:

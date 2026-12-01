@@ -1,6 +1,7 @@
 """Load one dataset split for PSICOV."""
 
 import random
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -11,6 +12,7 @@ from protein_features import get_feature, get_map
 
 class ProteinMaps(Dataset):
     def __init__(self, root, ids, collection, training):
+        root = Path(root)
         self.ids, self.training = ids, training
         self.features = [str(root / collection / "features") + "/"]
         self.distances = [str(root / collection / "distance") + "/"]
@@ -37,6 +39,7 @@ class ProteinMaps(Dataset):
 def load_split(root, split):
     if split not in {"train", "val", "test"}:
         raise ValueError(f"Unknown data split: {split}")
+    root = Path(root)
     collection = "psicov" if split == "test" else "deepcov"
     ids = [line.split()[0] for line in (root / f"{collection}.lst").read_text().splitlines()
            if line.strip()]

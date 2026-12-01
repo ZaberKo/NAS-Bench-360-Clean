@@ -89,7 +89,7 @@ class BasicBlock(nn.Module):
         self.use_do = use_do
 
         # the first conv
-        self.bn1 = nn.BatchNorm1d(in_channels)
+        self.bn1 = nn.BatchNorm1d(in_channels) if not is_first_block else None
         self.relu1 = nn.ReLU()
         self.do1 = nn.Dropout(p=0.5)
         self.conv1 = MyConv1dPadSame(
@@ -160,14 +160,14 @@ class ResNet1D(nn.Module):
         Y: (n_samples)
         
     Output:
-        out: (n_samples)
+        out: (n_samples, n_classes)
         
-    Pararmetes:
+    Parameters:
         in_channels: dim of input, the same as n_channel
         base_filters: number of filters in the first several Conv layer, it will double at every 4 layers
         kernel_size: width of kernel
         stride: stride of kernel moving
-        groups: set larget to 1 as ResNeXt
+        groups: set larger than 1 as ResNeXt
         n_block: number of blocks
         n_classes: number of classes
         

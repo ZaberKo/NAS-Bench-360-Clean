@@ -1,5 +1,6 @@
 """Load one dataset split for Cosmic."""
 
+from os.path import abspath
 from pathlib import Path
 
 import numpy as np
@@ -10,33 +11,37 @@ from fields import field_type
 
 
 def paths_for(root, split):
+    root = Path(abspath(root))
     source = "test" if split == "test" else "train"
     manifest = root / f"{source}_dirs.npy"
-    if not manifest.exists():
-        folder = root / f"npy_{source}" / "f435w"
-        paths = []
+    folder_name = f"npy_{source}"
+    folder = root / folder_name / "f435w"
+    paths = []
+    if manifest.exists():
+        for entry in np.load(manifest, allow_pickle=True):
+            stored = Path(str(entry))
+            if folder_name in stored.parts:
+                folder_index = len(stored.parts) - 1 - stored.parts[::-1].index(folder_name)
+                stored = Path(*stored.parts[folder_index:])
+            path = Path(abspath(root / stored))
+            if not path.is_relative_to(folder):
+                raise ValueError(f"Path {entry} in {manifest} must be under {folder}.")
+            paths.append(path)
+        if not paths:
+            raise FileNotFoundError(f"No F435W GAL input chunks listed in {manifest}")
+        if len(paths) != len(set(paths)):
+            raise ValueError(f"Duplicate image paths in {manifest}.")
+    else:
         for proposal in sorted(folder.iterdir()):
             if not proposal.is_dir():
                 continue
             for visit in sorted(proposal.iterdir()):
                 if not visit.is_dir() or field_type.get(f"{proposal.name}_{visit.name}") != "GAL":
                     continue
-                paths.extend(path.relative_to(root).as_posix()
-                             for path in sorted(visit.glob("*.npy")) if path.name != "sky.npy")
+                paths.extend(path for path in sorted(visit.glob("*.npy")) if path.name != "sky.npy")
         if not paths:
             raise FileNotFoundError(f"No F435W GAL input chunks found in {folder}")
-        np.save(manifest, np.asarray(paths))
 
-    paths = []
-    for entry in np.load(manifest, allow_pickle=True):
-        stored = Path(str(entry))
-        tail = f"npy_{source}"
-        if stored.is_absolute() and tail in stored.parts:
-            relocated = root.joinpath(*stored.parts[stored.parts.index(tail):])
-            if relocated.is_file():
-                stored = relocated
-        paths.append(stored if stored.is_absolute() else (
-            stored if stored.is_file() else root / stored))
     cutoff = int(0.9 * len(paths))
     if split == "train":
         return paths[:cutoff]
@@ -63,7 +68,7 @@ class ImageChunks(Dataset):
         if self.training and sky_file.is_file():
             sky = np.load(sky_file)[int(path.name.split("_")[0]) - 1]
             image = image + np.float32(sky * np.random.uniform(-0.9, 3))
-        targets = np.where(ignore > 0, -1, mask)
+        targets = np.where(ignore > 0, np.float32(-1), mask)
         return torch.from_numpy(image[None]), torch.from_numpy(targets)
 
 

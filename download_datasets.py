@@ -11,12 +11,16 @@ import shutil
 import sys
 import tarfile
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
 import gdown
 from filelock import FileLock
+
+from Cosmic.fields import field_type as COSMIC_FIELD_TYPE
+from FSD50k.audio_paths import has_manifest_audio
 
 
 @dataclass(frozen=True)
@@ -26,7 +30,8 @@ class Layout:
     anchor: str
     required: tuple[str, ...]
     entries: tuple[str, ...]
-    subdirectory: str = ""
+    legacy_subdirectory: str | None = None
+    check_contents: Callable[[tuple[Path, ...]], bool] | None = None
 
 
 @dataclass(frozen=True)
@@ -43,12 +48,36 @@ def drive(filename: str, file_id: str, layout: Layout | None = None) -> Download
     return Download(filename, f"https://drive.google.com/uc?id={file_id}", layout)
 
 
+def has_cosmic_gal_chunks(folder: str) -> Callable[[tuple[Path, ...]], bool]:
+    def check(roots: tuple[Path, ...]) -> bool:
+        for root in roots:
+            base = root / folder / "f435w"
+            if not base.is_dir():
+                continue
+            for proposal in base.iterdir():
+                if not proposal.is_dir():
+                    continue
+                for visit in proposal.iterdir():
+                    if not visit.is_dir() or COSMIC_FIELD_TYPE.get(f"{proposal.name}_{visit.name}") != "GAL":
+                        continue
+                    if any(nonempty_file(path) for path in visit.glob("*.npy") if path.name != "sky.npy"):
+                        return True
+        return False
+
+    return check
+
+
 def cosmic(split: str, file_id: str) -> Download:
     folder = f"npy_{split}"
     return drive(
         f"deepCR.ACS-WFC.{split}.tar",
         file_id,
-        Layout(f"{folder}/f435w", (f"{folder}/f435w/*/*/*.npy",), (folder, f"{split}_dirs.npy")),
+        Layout(
+            f"{folder}/f435w",
+            (f"{folder}/f435w/*/*/*.npy",),
+            (folder, f"{split}_dirs.npy"),
+            check_contents=has_cosmic_gal_chunks(folder),
+        ),
     )
 
 
@@ -86,7 +115,8 @@ DATASETS = {
                     "dev_22050_chunks/*.wav", "eval_22050_chunks/*.wav",
                 ),
                 ("chunks", "dev_22050_chunks", "eval_22050_chunks", "noise_22050"),
-                "data",
+                legacy_subdirectory="data",
+                check_contents=has_manifest_audio,
             ),
         ),
     ),
@@ -126,8 +156,40 @@ def nonempty_file(path: Path) -> bool:
     return path.is_file() and path.stat().st_size > 0
 
 
-def has_layout(root: Path, layout: Layout) -> bool:
-    return all(any(nonempty_file(path) for path in root.glob(pattern)) for pattern in layout.required)
+def has_layout(root: Path, layout: Layout, legacy: Path | None = None) -> bool:
+    roots = (root,) if legacy is None else (root, legacy)
+    if not all(any(nonempty_file(path) for directory in roots for path in directory.glob(pattern))
+               for pattern in layout.required):
+        return False
+    return layout.check_contents is None or layout.check_contents(roots)
+
+
+def migrate_legacy_layout(root: Path, legacy: Path, layout: Layout) -> None:
+    if not legacy.is_dir() or legacy.is_symlink():
+        return
+    if not has_layout(root, layout, legacy) and not has_layout(legacy, layout):
+        return
+
+    entries = [legacy / name for name in layout.entries
+               if (legacy / name).exists() or (legacy / name).is_symlink()]
+    for entry in entries:
+        destination = root / entry.name
+        nonempty_destination = destination.exists() and (
+            not entry.is_dir() or not destination.is_dir() or any(destination.iterdir())
+        )
+        if entry.is_symlink() or destination.is_symlink() or nonempty_destination:
+            if has_layout(root, layout):
+                return
+            raise FileExistsError(f"Cannot move {entry} to conflicting path {destination}")
+    for entry in entries:
+        destination = root / entry.name
+        if destination.is_dir():
+            destination.rmdir()
+        entry.rename(destination)
+    if not any(legacy.iterdir()):
+        legacy.rmdir()
+    if entries:
+        print(f"Moved existing dataset from {legacy} to {root}", flush=True)
 
 
 def archive_path(root: Path, name: str) -> Path:
@@ -186,8 +248,10 @@ def download_file(download: Download, cached: Path) -> None:
     if not nonempty_file(cached):
         cached.unlink(missing_ok=True)
         print(f"Downloading {download.filename}", flush=True)
-        gdown.download(url=download.url, output=str(cached), use_cookies=False,
-                       resume=True, retries=2, timeout=60)
+        result = gdown.download(url=download.url, output=str(cached), use_cookies=False,
+                                resume=True, retries=2, timeout=60)
+        if result is None and not nonempty_file(cached):
+            raise gdown.DownloadError(f"Download failed or denied: {download.filename}")
     if not nonempty_file(cached):
         raise RuntimeError(f"Download is empty: {download.filename}")
     if download.md5:
@@ -202,8 +266,10 @@ def download_file(download: Download, cached: Path) -> None:
 
 def install_download(download: Download, root: Path, cache: Path) -> None:
     layout = download.layout
-    target = root / layout.subdirectory if layout else root / download.filename
-    exists = has_layout(target, layout) if layout else nonempty_file(target)
+    if layout and layout.legacy_subdirectory:
+        migrate_legacy_layout(root, root / layout.legacy_subdirectory, layout)
+    target = root / download.filename
+    exists = has_layout(root, layout) if layout else nonempty_file(target)
     if exists or (download.filename == "s2_cifar100.gz" and nonempty_file(root / "s2_cifar100")):
         print(f"Already present: {download.filename}")
         return
@@ -213,6 +279,8 @@ def install_download(download: Download, root: Path, cache: Path) -> None:
     download_file(download, cached)
     if layout is None:
         install_missing(cached, target)
+        if cache.is_dir() and not any(cache.iterdir()):
+            cache.rmdir()
         return
 
     print(f"Extracting {download.filename}", flush=True)
@@ -224,14 +292,15 @@ def install_download(download: Download, root: Path, cache: Path) -> None:
             cached.unlink()
             raise
         source = find_layout(staging, layout)
-        if layout.subdirectory and target.is_symlink():
-            raise FileExistsError(f"Cannot install over a symlink: {target}")
-        target.mkdir(exist_ok=True)
         for name in layout.entries:
             entry = source / name
             if entry.exists():
-                install_missing(entry, target / name)
+                install_missing(entry, root / name)
+    if layout.check_contents is not None and not has_layout(root, layout):
+        raise ValueError(f"Installed dataset is incomplete under {root}; check the existing manifests.")
     cached.unlink()
+    if cache.is_dir() and not any(cache.iterdir()):
+        cache.rmdir()
 
 
 def main() -> int:

@@ -1,5 +1,7 @@
 """Load one dataset split for Darcyflow."""
 
+from pathlib import Path
+
 import numpy as np
 import torch
 from scipy.io import loadmat
@@ -21,9 +23,12 @@ def read_fields(path, indices):
 
 
 def input_file(root, split):
+    root = Path(root)
     if split == "test":
         return root / "piececonst_r421_N1024_smooth2.mat", slice(0, 100)
     indices = {"train": slice(0, 900), "val": slice(900, 1000)}
+    if split not in indices:
+        raise ValueError(f"Unknown data split: {split}")
     return root / "piececonst_r421_N1024_smooth1.mat", indices[split]
 
 

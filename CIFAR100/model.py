@@ -127,7 +127,8 @@ def make_optimizer(model, lr):
 
 
 def make_scheduler(optimizer, epochs):
-    return torch.optim.lr_scheduler.MultiStepLR(optimizer, [max(1, epochs // 2), max(1, epochs * 3 // 4)], gamma=0.1)
+    milestones = sorted({max(1, epochs // 2), max(1, epochs * 3 // 4)})
+    return torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones, gamma=0.1)
 
 
 def build_model(fitted):

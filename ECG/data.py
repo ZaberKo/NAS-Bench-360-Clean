@@ -2,6 +2,7 @@
 
 import math
 import pickle
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -42,7 +43,9 @@ class ECGWindows(Dataset):
 
 
 def load_split(root, split):
-    with (root / "challenge2017.pkl").open("rb") as source:
+    if split not in {"train", "val", "test"}:
+        raise ValueError(f"Unknown data split: {split}")
+    with (Path(root) / "challenge2017.pkl").open("rb") as source:
         data = pickle.load(source)
     ids = record_indices(len(data["data"]))
     return ECGWindows(data, ids[split])

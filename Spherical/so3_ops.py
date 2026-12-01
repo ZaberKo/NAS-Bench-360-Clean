@@ -16,11 +16,11 @@ class SO3Convolution(Module):
 
     def __init__(self, nfeature_in, nfeature_out, b_in, b_out, grid):
         """
-        :param nfeature_in: number of input fearures
+        :param nfeature_in: number of input features
         :param nfeature_out: number of output features
         :param b_in: input bandwidth (precision of the input SOFT grid)
         :param b_out: output bandwidth
-        :param grid: points of the SO(3) group defining the kernel, tuple of (alpha, beta, gamma)'s
+        :param grid: points of the SO(3) group defining the kernel, tuple of (beta, alpha, gamma)'s
         """
         super(SO3Convolution, self).__init__()
         self.nfeature_in = nfeature_in
@@ -306,7 +306,10 @@ def _setup_so3_fft(b, nl, weighted):
     betas = (np.arange(2 * b) + 0.5) / (2 * b) * np.pi
     w = quadrature_weights(b)
     assert len(w) == len(betas)
-    logging.getLogger('trainer').info('Compute Wigner: b=%d nbeta=%d nl=%d nspec=%d', b, len(betas), nl, nl ** 2)
+    logging.getLogger('trainer').info(
+        'Compute Wigner: b=%d nbeta=%d nl=%d nspec=%d',
+        b, len(betas), nl, nl * (4 * nl ** 2 - 1) // 3,
+    )
     dss = []
     for b, beta in enumerate(betas):
         ds = []
