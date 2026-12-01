@@ -2,10 +2,13 @@ Build a PyTorch model and training recipe for the task in `README.md`. Use the e
 
 For Spherical, explore a compact hierarchical vision transformer.
 
-- Train on the dataset's `train` split and evaluate on its `val` split. Do not access or inspect the `test` split.
+- Implement the model directly in standard PyTorch and train from scratch (no pretrained weights, opaque third-party model wrappers, or custom CUDA/Triton/C++ kernels).
+- Keep data loading, evaluation, model definition, and training cleanly separated; save the best checkpoint and validation metrics, and support checkpoint-only evaluation.
+- Train on the dataset's `train` split and evaluate on its `val` split. Keep `test`-split loading intact for final evaluation, but do not access or inspect the `test` split.
 - You may consult related work. Update `README.md` to document your approach and cite sources while preserving the original task description.
-- Use Python 3.10+, Google-style docstrings, and PEP 585/604 type hints. Omit `from __future__ import annotations`.
+- Use Python 3.10+, Google-style docstrings, and PEP 585/604 type hints. Omit `from __future__ import annotations` and `TYPE_CHECKING` imports.
 - Manage a project-local `.venv` with `uv`. Declare dependencies in `pyproject.toml` and generate `uv.lock`.
 - Use one GPU per run. On NVIDIA systems, set `CUDA_VISIBLE_DEVICES` on the command line rather than in code.
-- Run a short end-to-end training and validation smoke test with `uv run --locked`, verifying that it completes without errors and logs the validation metric.
-- After the smoke test passes, commit your changes. Do not commit `.venv`, datasets, or temporary smoke-test artifacts.
+- Do not run full training here; run a short end-to-end smoke test on real data with `uv run --locked`, verifying training, validation metric logging, and checkpoint-only evaluation.
+- Use an independent read-only subagent to review the repository for bugs, logical and mathematical soundness, data leakage, split and metric fidelity, and unused leftover code. Fix any real issues yourself, re-run the smoke test, and repeat the review until no real issues remain.
+- Once the review and smoke test pass, commit your changes. Do not commit `.venv`, datasets, or temporary smoke-test artifacts.
