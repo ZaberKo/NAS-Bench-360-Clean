@@ -40,7 +40,13 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 Each `data.py` exposes `load_split(root, split)` for loading `train`, `val`, or `test` individually. The training scripts use `train` for training and `val` for validation. The `test` split is reserved for final evaluation.
 
-The [prompt template](seed_prompt.md) uses a task folder as a reference for data loading and the train/validation workflow when building a new model independently.
+## Seeds
+
+The `seeds-v1` release contains a seed project for each of the ten tasks and an additional `Spherical_ViT` project. [Release notes](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/tag/seeds-v1) · [Download the `.txz` with Git history](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/download/seeds-v1/nas-bench-360-seeds-v1.txz)
+
+Extract the archive into an empty directory. Each project under `seeds/` has its own `.git` directory with the baseline and final seed commits, a README, and a `uv.lock` file. Download the datasets separately using the command above.
+
+The [seed workflow](seeds/README.md) describes how to generate a seed from a task folder. The additional ViT seed uses its own [Spherical ViT prompt](seed_prompt_spherical.md).
 
 ## Acknowledgments
 
