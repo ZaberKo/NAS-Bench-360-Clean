@@ -1,4 +1,4 @@
-# Angus Dempster, Francois Petitjean, Geoff Webb
+# Adapted from ROCKET by Angus Dempster, Francois Petitjean, Geoff Webb (GPL-3.0).
 #
 # @article{dempster_etal_2020,
 #   author  = {Dempster, Angus and Petitjean, Fran\c{c}ois and Webb, Geoffrey I},
@@ -8,70 +8,63 @@
 #   doi     = {https://doi.org/10.1007/s10618-020-00701-z}
 # }
 #
-# https://arxiv.org/abs/1910.13051 (preprint)
+# Modified to evaluate grouped random 1D convolutions directly in PyTorch so
+# feature extraction runs on the active accelerator without materializing a
+# multi-gigabyte feature cache.
+
+"""Grouped PyTorch implementation of ROCKET random 1D convolution features."""
+
+from collections import defaultdict
 
 import numpy as np
-from numba import njit, prange
+import torch
+from torch import nn
+from torch.nn import functional as F
 
 
-@njit(fastmath = True)
-def apply_kernel(X, weights, length, bias, dilation, padding):
+def make_kernels(length, num_kernels=10_000):
+    sizes = np.random.choice([7, 9, 11], num_kernels).astype(np.int32)
+    biases = np.random.uniform(-1, 1, num_kernels).astype(np.float32)
+    grouped = defaultdict(list)
+    for i, size in enumerate(sizes):
+        taps = np.random.standard_normal(size)
+        weight = (taps - taps.mean()).astype(np.float32)
+        dilation = int(2 ** np.random.uniform(0, np.log2((length - 1) / (size - 1))))
+        padding = (int(size) - 1) * dilation // 2 if np.random.randint(2) else 0
+        grouped[(int(size), dilation, padding)].append((weight, biases[i]))
 
-    input_length = len(X)
+    specs = []
+    weights = []
+    group_biases = []
+    for key in sorted(grouped):
+        _, dilation, padding = key
+        items = grouped[key]
+        specs.append((dilation, padding))
+        weights.append(torch.from_numpy(np.stack([w for w, _ in items])[:, None, :]))
+        group_biases.append(torch.tensor([b for _, b in items], dtype=torch.float32))
+    return {"specs": specs, "weights": weights, "biases": group_biases}
 
-    output_length = (input_length + (2 * padding)) - ((length - 1) * dilation)
 
-    _ppv = 0
-    _max = 0.0
+class RocketTransform(nn.Module):
+    def __init__(self, kernels):
+        super().__init__()
+        self.specs = [tuple(spec) for spec in kernels["specs"]]
+        for index, (weight, bias) in enumerate(zip(kernels["weights"], kernels["biases"])):
+            self.register_buffer(f"weight_{index}", weight.clone())
+            self.register_buffer(f"bias_{index}", bias.clone())
 
-    end = (input_length + padding) - ((length - 1) * dilation)
-
-    for i in range(-padding, end):
-
-        _sum = bias
-
-        index = i
-
-        for j in range(length):
-
-            if index > -1 and index < input_length:
-
-                _sum = _sum + weights[j] * X[index]
-
-            index = index + dilation
-
-        if i == -padding or _sum > _max:
-            _max = _sum
-
-        if _sum > 0:
-            _ppv += 1
-
-    return _ppv / output_length, _max
-
-@njit("float64[:,:](float64[:,:],Tuple((float64[::1],int32[:],float64[:],int32[:],int32[:])))", parallel = True, fastmath = True)
-def apply_kernels(X, kernels):
-
-    weights, lengths, biases, dilations, paddings = kernels
-
-    num_examples, _ = X.shape
-    num_kernels = len(lengths)
-
-    _X = np.zeros((num_examples, num_kernels * 2), dtype = np.float64) # 2 features per kernel
-
-    for i in prange(num_examples):
-
-        a1 = 0 # for weights
-        a2 = 0 # for features
-
-        for j in range(num_kernels):
-
-            b1 = a1 + lengths[j]
-            b2 = a2 + 2
-
-            _X[i, a2:b2] = \
-            apply_kernel(X[i], weights[a1:b1], lengths[j], biases[j], dilations[j], paddings[j])
-
-            a1 = b1
-            a2 = b2
-
-    return _X
+    @torch.no_grad()
+    def forward(self, inputs):
+        x = inputs.unsqueeze(1)
+        features = []
+        for index, (dilation, padding) in enumerate(self.specs):
+            out = F.conv1d(
+                x,
+                getattr(self, f"weight_{index}"),
+                getattr(self, f"bias_{index}"),
+                dilation=dilation,
+                padding=padding,
+            )
+            features.append((out > 0).to(out.dtype).mean(dim=-1))
+            features.append(out.amax(dim=-1))
+        return torch.cat(features, dim=1)

@@ -65,11 +65,9 @@ def make_loader(dataset, args, device, training):
     batch_size = args.batch_size
     if not training:
         batch_size = min(batch_size, getattr(metrics, "EVAL_BATCH_SIZE", batch_size))
-    # ROCKET starts a Numba thread pool before the loader workers are started.
     return DataLoader(
         dataset, batch_size=batch_size, shuffle=training, num_workers=args.workers,
         worker_init_fn=seed_worker if args.workers else None,
-        multiprocessing_context="spawn" if args.workers else None,
         drop_last=training and getattr(architecture, "REQUIRES_BATCH_NORM", False)
         and len(dataset) % batch_size == 1 and len(dataset) > 1,
         pin_memory=device.type == "cuda",
