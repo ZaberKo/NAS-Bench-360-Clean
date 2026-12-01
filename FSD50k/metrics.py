@@ -23,7 +23,4 @@ def evaluate(model, batches):
     if not labels:
         return float("nan")
     y_true, y_score = np.stack(labels), np.stack(scores)
-    valid = y_true.sum(axis=0) > 0
-    if not valid.any():
-        return float("nan")
-    return 1 - average_precision_score(y_true[:, valid], y_score[:, valid], average="macro")
+    return 1 - average_precision_score(y_true, y_score, average="macro")

@@ -28,14 +28,15 @@ def train_epoch(model, loader, optimizer, device):
     for inputs, targets, *_ in loader:
         inputs, targets = inputs.to(device), targets.to(device)
         optimizer.zero_grad(set_to_none=True)
-        loss = metrics.loss(model(inputs), targets)
+        # Sum the batch objective as in the reference FNO recipe.
+        loss = metrics.relative_errors(model(inputs), targets).sum()
         if not torch.isfinite(loss):
             raise ValueError("Training loss is not finite.")
         loss.backward()
         optimizer.step()
         if hasattr(architecture, "after_step"):
             architecture.after_step(model)
-        total += loss.item() * len(inputs)
+        total += loss.item()
         samples += len(inputs)
     return total / samples
 

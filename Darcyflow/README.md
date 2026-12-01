@@ -1,6 +1,6 @@
 # Task: NAS-Bench-360 Darcy Flow
 
-Predict the solution field of the Darcy equation from a permeability coefficient field. Metric and loss: mean per-sample relative L2 error in physical units, lower is better.
+Predict the solution field of the Darcy equation from a permeability coefficient field. Metric: mean per-sample relative L2 error in physical units, lower is better. The reference training script sums per-sample relative L2 errors within each batch before backpropagation.
 
 ## Data
 

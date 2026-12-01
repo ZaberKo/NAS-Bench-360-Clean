@@ -134,8 +134,7 @@ class DarcyFNO(FNO2d):
 
 
 def make_optimizer(model, lr):
-    # Scale coupled L2 weight_decay by 1 / BATCH_SIZE to match upstream summed LpLoss.
-    return torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4 / BATCH_SIZE)
+    return torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
 
 
 def make_scheduler(optimizer, epochs):

@@ -11,14 +11,14 @@ def loss(logits, targets):
     if logits.shape != targets.shape:
         raise ValueError(f"Expected logits shape {tuple(targets.shape)}, got {tuple(logits.shape)}.")
     valid = targets >= 0
-    if not valid.any():
-        return logits.sum() * 0
-    error = F.binary_cross_entropy_with_logits(logits, targets.clamp_min(0), reduction="none")
-    return error[valid].mean()
+    valid_logits = logits[valid]
+    if not valid_logits.numel():
+        return valid_logits.sum()
+    return F.binary_cross_entropy_with_logits(valid_logits, targets[valid])
 
 
 def evaluate(model, batches):
-    scores, labels = [], []
+    positive_scores, negative_scores = [], []
     for inputs, targets, *_ in batches:
         logits = model(inputs)
         if logits.shape != targets.shape:
@@ -26,32 +26,20 @@ def evaluate(model, batches):
         valid = targets >= 0
         if not valid.any():
             continue
-        batch_scores = logits[valid].detach().float().cpu()
+        batch_scores = logits[valid].detach().cpu()
         if not torch.isfinite(batch_scores).all():
             return float("nan")
-        scores.append(batch_scores)
-        labels.append(targets[valid].detach().bool().cpu())
-    if not scores:
+        positive = targets[valid].detach().bool().cpu()
+        positive_scores.append(batch_scores[positive])
+        negative_scores.append(batch_scores[~positive])
+    if not positive_scores:
         return float("nan")
-    all_scores = torch.cat(scores)
-    all_labels = torch.cat(labels)
-    order = torch.argsort(all_scores)
-    sorted_scores = all_scores[order]
-    sorted_pos = all_labels[order].to(torch.float64)
-    sorted_neg = 1.0 - sorted_pos
-    total_pos = sorted_pos.sum()
-    total_neg = sorted_neg.sum()
-    if total_pos == 0 or total_neg == 0:
+    positives = torch.cat(positive_scores)
+    negatives = torch.cat(negative_scores)
+    if not positives.numel() or not negatives.numel():
         return float("nan")
-    cum_pos = sorted_pos.cumsum(0)
-    cum_neg = sorted_neg.cumsum(0)
-    tie_ends = torch.ones_like(sorted_scores, dtype=torch.bool)
-    tie_ends[:-1] = sorted_scores[:-1] != sorted_scores[1:]
-    end_idx = torch.nonzero(tie_ends, as_tuple=False).squeeze(1)
-    zero = torch.zeros(1, dtype=torch.float64)
-    group_cum_pos = cum_pos[end_idx]
-    group_cum_neg = cum_neg[end_idx]
-    group_pos = torch.diff(group_cum_pos, prepend=zero)
-    group_neg = torch.diff(group_cum_neg, prepend=zero)
-    auc = (group_pos * (group_cum_neg - 0.5 * group_neg)).sum() / (total_pos * total_neg)
-    return 1.0 - auc.item()
+    negatives = negatives.sort().values
+    # The left and right ranks count strict wins twice and tied pairs once.
+    ranks = torch.searchsorted(negatives, positives).sum().item()
+    ranks += torch.searchsorted(negatives, positives, right=True).sum().item()
+    return 1.0 - ranks / (2 * positives.numel() * negatives.numel())
