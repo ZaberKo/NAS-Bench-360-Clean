@@ -6,7 +6,7 @@ For Spherical, explore a compact hierarchical vision transformer.
 - Keep data loading, evaluation, model definition, and training cleanly separated; save the best checkpoint and validation metrics, and support checkpoint-only evaluation.
 - Train on the dataset's `train` split and evaluate on its `val` split. Keep `test`-split loading intact for final evaluation, but do not access or inspect the `test` split.
 - You may consult related work. Update `README.md` to document your approach and cite sources while preserving the original task description.
-- Use Python 3.10+, Google-style docstrings, and PEP 585/604 type hints. Omit `from __future__ import annotations` and `TYPE_CHECKING` imports.
+- Use Python 3.12+, Google-style docstrings, and PEP 585/604 type hints. Omit `from __future__ import annotations` and `TYPE_CHECKING` imports.
 - Manage a project-local `.venv` with `uv`. Declare dependencies in `pyproject.toml` and generate `uv.lock`.
 - Use one GPU per run. On NVIDIA systems, set `CUDA_VISIBLE_DEVICES` on the command line rather than in code.
 - Do not run full training here; run a short end-to-end smoke test on real data with `uv run --locked`, verifying training, validation metric logging, and checkpoint-only evaluation.
