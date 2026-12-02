@@ -13,4 +13,4 @@ data/
 ```
 
 - Splits: use `coeff` and `sol` at indices `[0:900]` for `train` and `[900:1000]` for `val` in `smooth1`. Use `[0:100]` in `smooth2` for `test`.
-- Input: `(B, 85, 85, 1)` float32 coefficient fields. The loader takes every fifth point of the original 421×421 grid. The reference training script then normalizes coefficients using training statistics. Targets are `(B, 85, 85)` solution fields in physical units; models may output `(B, 85, 85)` or `(B, 85, 85, 1)`.
+- Input: `(B, 85, 85, 1)` float32 coefficient fields. The loader takes every fifth point of the original 421×421 grid. `DarcyFNO` normalizes coefficients and denormalizes solutions internally using training statistics. Targets are `(B, 85, 85)` solution fields in physical units; models may output `(B, 85, 85)` or `(B, 85, 85, 1)`.

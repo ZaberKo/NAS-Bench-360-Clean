@@ -138,13 +138,3 @@ class S2ConvNet_deep(nn.Module):
         x = so3_integrate(x)
         x = self.linear(x)
         return x
-
-
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 32, 100, 0.005
-
-
-REQUIRES_BATCH_NORM = True
-
-
-def build_model(fitted):
-    return S2ConvNet_deep()

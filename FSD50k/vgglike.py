@@ -48,10 +48,3 @@ class VGGLike(nn.Module):
         fc_in = torch.flatten(fc_in, 1)
         fc_in = self.fc(fc_in)
         return fc_in
-
-
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 64, 100, 0.001
-
-
-def build_model(fitted):
-    return VGGLike(200)

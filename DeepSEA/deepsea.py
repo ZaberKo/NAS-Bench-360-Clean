@@ -5,9 +5,6 @@ from torch import nn
 from torch.nn import functional as F
 
 
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 64, 30, 0.001
-
-
 class DeepSEA(nn.Module):
     def __init__(self):
         super().__init__()
@@ -26,19 +23,10 @@ class DeepSEA(nn.Module):
         x = self.dropout2(self.conv3(F.pad(x, (3, 4))).relu())
         return self.output(self.hidden(x.transpose(1, 2).flatten(1)).relu())
 
-
-def make_optimizer(model, lr):
-    return torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-6)
-
-
-@torch.no_grad()
-def after_step(model):
-    for layer in (model.conv1, model.conv2, model.conv3, model.hidden, model.output):
-        # Keras MaxNorm uses axis 0, which is the spatial axis for Conv1D.
-        dimension = 2 if isinstance(layer, nn.Conv1d) else 1
-        norms = layer.weight.norm(dim=dimension, keepdim=True)
-        layer.weight.mul_(0.9 / norms.clamp_min(0.9))
-
-
-def build_model(fitted):
-    return DeepSEA()
+    @torch.no_grad()
+    def clamp_weights_(self, max_norm=0.9):
+        for layer in (self.conv1, self.conv2, self.conv3, self.hidden, self.output):
+            # Keras MaxNorm uses axis 0, which is the spatial axis for Conv1D.
+            dimension = 2 if isinstance(layer, nn.Conv1d) else 1
+            norms = layer.weight.norm(dim=dimension, keepdim=True)
+            layer.weight.mul_(max_norm / norms.clamp_min(max_norm))

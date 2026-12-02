@@ -119,46 +119,47 @@ class FNO2d(nn.Module):
         return torch.cat((gridx, gridy), dim=-1).to(device)
 
 
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 20, 500, 0.001
-
-
 class DarcyFNO(FNO2d):
-    def __init__(self, fitted):
+    def __init__(
+        self,
+        input_mean=None,
+        input_std=None,
+        solution_mean=None,
+        solution_std=None,
+        grid_size=85,
+    ):
         super().__init__(12, 12, 32)
-        self.register_buffer("solution_mean", fitted["solution_mean"])
-        self.register_buffer("solution_std", fitted["solution_std"])
+        shape = (grid_size, grid_size)
+        self.register_buffer(
+            "input_mean",
+            torch.zeros(shape) if input_mean is None else input_mean.clone(),
+        )
+        self.register_buffer(
+            "input_std",
+            torch.ones(shape) if input_std is None else input_std.clone(),
+        )
+        self.register_buffer(
+            "solution_mean",
+            torch.zeros(shape) if solution_mean is None else solution_mean.clone(),
+        )
+        self.register_buffer(
+            "solution_std",
+            torch.ones(shape) if solution_std is None else solution_std.clone(),
+        )
+
+    @classmethod
+    def from_training_data(cls, train_dataset):
+        coefficients, solution = train_dataset.tensors
+        coefficients = coefficients.squeeze(-1)
+        return cls(
+            input_mean=coefficients.mean(dim=0),
+            input_std=coefficients.std(dim=0, unbiased=False),
+            solution_mean=solution.mean(dim=0),
+            solution_std=solution.std(dim=0, unbiased=False),
+            grid_size=coefficients.shape[-1],
+        )
 
     def forward(self, inputs):
-        output = super().forward(inputs).squeeze(-1)
+        normalized = (inputs.squeeze(-1) - self.input_mean) / (self.input_std + 1e-5)
+        output = super().forward(normalized.unsqueeze(-1)).squeeze(-1)
         return (output * (self.solution_std + 1e-5) + self.solution_mean).unsqueeze(-1)
-
-
-def make_optimizer(model, lr):
-    return torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
-
-
-def make_scheduler(optimizer, epochs):
-    return torch.optim.lr_scheduler.StepLR(optimizer, step_size=100, gamma=0.5)
-
-
-def prepare(train_dataset):
-    coefficients, solution = train_dataset.tensors
-    coefficients = coefficients.squeeze(-1)
-    return {
-        "mean": coefficients.mean(dim=0),
-        "std": coefficients.std(dim=0),
-        "solution_mean": solution.mean(dim=0),
-        "solution_std": solution.std(dim=0),
-    }
-
-
-def transform_dataset(dataset, fitted):
-    from torch.utils.data import TensorDataset
-
-    coefficients, solution = dataset.tensors
-    normalized = (coefficients.squeeze(-1) - fitted["mean"]) / (fitted["std"] + 1e-5)
-    return TensorDataset(normalized.unsqueeze(-1), solution)
-
-
-def build_model(fitted):
-    return DarcyFNO(fitted)

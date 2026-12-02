@@ -276,15 +276,3 @@ class ResNet1D(nn.Module):
             print('softmax', out.shape)
         
         return out
-
-
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 32, 50, 0.0001
-
-
-def make_optimizer(model, lr):
-    return torch.optim.Adam(model.parameters(), lr=lr, weight_decay=5e-4)
-
-
-def build_model(fitted):
-    return ResNet1D(1, 128, 16, 2, 32, 48, 4, downsample_gap=6,
-                    increasefilter_gap=12, use_do=True)

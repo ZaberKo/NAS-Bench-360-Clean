@@ -6,9 +6,6 @@ from torch.nn import functional as F
 from torch.nn.utils.parametrizations import weight_norm
 
 
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 16, 50, 0.001
-
-
 def conv_pair(before, after):
     return nn.Sequential(
         weight_norm(nn.Conv2d(before, after, 3, padding=1)), nn.ReLU(),
@@ -30,7 +27,3 @@ class DeepCRMask(nn.Module):
         hidden = self.bottleneck(F.max_pool2d(skip, 2))
         up = self.upsample(hidden)
         return self.output(self.decoder(torch.cat([skip, up], dim=1))).squeeze(1)
-
-
-def build_model(fitted):
-    return DeepCRMask()

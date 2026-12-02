@@ -46,12 +46,21 @@ def make_kernels(length, num_kernels=10_000):
 
 
 class RocketTransform(nn.Module):
-    def __init__(self, kernels):
+    def __init__(self, specs, weights, biases):
         super().__init__()
-        self.specs = [tuple(spec) for spec in kernels["specs"]]
-        for index, (weight, bias) in enumerate(zip(kernels["weights"], kernels["biases"])):
+        self.specs = [tuple(spec) for spec in specs]
+        for index, (weight, bias) in enumerate(zip(weights, biases)):
             self.register_buffer(f"weight_{index}", weight.clone())
             self.register_buffer(f"bias_{index}", bias.clone())
+
+    @classmethod
+    def from_shapes(cls, specs, kernel_shapes):
+        weights = [torch.empty(shape) for shape in kernel_shapes]
+        biases = [torch.empty(shape[0]) for shape in kernel_shapes]
+        return cls(specs, weights, biases)
+
+    def kernel_shapes(self):
+        return [tuple(getattr(self, f"weight_{i}").shape) for i in range(len(self.specs))]
 
     @torch.no_grad()
     def forward(self, inputs):

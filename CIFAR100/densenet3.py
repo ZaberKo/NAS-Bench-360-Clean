@@ -117,19 +117,3 @@ class DenseNet3(nn.Module):
         out = F.avg_pool2d(out, 8)
         out = out.view(-1, self.in_planes)
         return self.fc(out)
-
-
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 64, 300, 0.1
-
-
-def make_optimizer(model, lr):
-    return torch.optim.SGD(model.parameters(), lr=lr, momentum=0.9, weight_decay=1e-4, nesterov=True)
-
-
-def make_scheduler(optimizer, epochs):
-    milestones = sorted({max(1, epochs // 2), max(1, epochs * 3 // 4)})
-    return torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones, gamma=0.1)
-
-
-def build_model(fitted):
-    return DenseNet3(100, 100, growth_rate=24, reduction=0.5, bottleneck=True)

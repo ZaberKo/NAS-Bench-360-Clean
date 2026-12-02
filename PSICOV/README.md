@@ -16,4 +16,4 @@ data/
 ```
 
 - Splits: `train` = DeepCov IDs after the first 100 entries, `val` = first 100 DeepCov IDs, `test` = IDs in `psicov.lst`.
-- Input: `(B, 57, 128, 128)` float32 pairwise feature crops during `train` (with targets `(B, 128, 128)` capped at 16 Å). For `val` and `test`, `load_split` yields variable-size `(57, L+10, L+10)` inputs and unclipped `(L+10, L+10)` targets (5-pixel outer padding), evaluated one protein at a time (`EVAL_BATCH_SIZE = 1`). Output: `(B, 128, 128)` distances per tile. Evaluation tiles the full feature maps and symmetrizes predictions before scoring.
+- Input: `(B, 57, 128, 128)` float32 pairwise feature crops during `train` (with targets `(B, 128, 128)` capped at 16 Å). For `val` and `test`, `load_split` yields variable-size `(57, L+10, L+10)` inputs and unclipped `(L+10, L+10)` targets (5-pixel outer padding), evaluated one protein at a time (`batch_size=1`). Output: `(B, 128, 128)` distances per tile. Evaluation tiles the full feature maps and symmetrizes predictions before scoring.

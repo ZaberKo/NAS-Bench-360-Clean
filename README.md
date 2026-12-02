@@ -1,6 +1,6 @@
 # NAS-Bench-360-Clean
 
-This repository provides standalone PyTorch task projects for [pi-evoresearch](https://github.com/ZaberKo/pi-evoresearch) experiments on [NAS-Bench-360](https://nb360.ml.cmu.edu/). The ten projects adapt expert baselines and use dataset split rules from the [upstream benchmark](https://github.com/rtu715/NAS-Bench-360). Each task README documents the data layout, splits, input and output shapes, and evaluation metric.
+The ten standalone PyTorch projects adapt expert baselines from [NAS-Bench-360](https://nb360.ml.cmu.edu/) and serve as references for generating seeds for [pi-evoresearch](https://github.com/ZaberKo/pi-evoresearch) experiments. They use the dataset splits from the [upstream benchmark](https://github.com/rtu715/NAS-Bench-360). Each task README documents the data layout, splits, input and output shapes, and evaluation metric.
 
 ## Download datasets
 
@@ -35,10 +35,10 @@ After downloading the data, run CIFAR-100 from the repository root.
 cd CIFAR100
 uv venv --python 3.12
 uv pip install --python .venv/bin/python -r requirements.txt
-.venv/bin/python train.py --data-root data --output-dir outputs/example --epochs 1
+.venv/bin/python train.py --data-root data --epochs 1
 ```
 
-Each `data.py` exposes `load_split(root, split)` for loading `train`, `val`, or `test` individually. The training scripts use `train` for training and `val` for validation. The `test` split is reserved for final evaluation.
+Each `data.py` exposes `load_split(root, split)` for loading `train`, `val`, or `test` individually. The training scripts train on `train`, validate on `val`, print per-epoch metrics, and write `train.jsonl` and the best `checkpoint.pt` under `--output-dir` (default `outputs/`). The `test` split is reserved for final evaluation.
 
 ## Seeds
 

@@ -1,10 +1,6 @@
 """Reference architecture for PSICOV."""
 
-import torch
 from torch import nn
-
-
-BATCH_SIZE, EPOCHS, LEARNING_RATE = 8, 64, 0.001
 
 
 class DeepCon(nn.Module):
@@ -30,11 +26,3 @@ class DeepCon(nn.Module):
         for block in self.blocks:
             x = x + block(x)
         return self.output(x).squeeze(1)
-
-
-def make_optimizer(model, lr):
-    return torch.optim.RMSprop(model.parameters(), lr=lr, alpha=0.9, eps=1e-7)
-
-
-def build_model(fitted):
-    return DeepCon()
