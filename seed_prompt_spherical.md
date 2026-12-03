@@ -1,6 +1,6 @@
 Build a PyTorch model and training recipe for the task in `README.md`. Use the existing data loader and train/validation workflow as references, preserving the original splits and evaluation metric. Design your model without reading or reusing the reference model or its model-specific feature extraction code, and tailor the recipe accordingly. Then remove the old model and unused supporting code.
 
-For Spherical, explore a compact hierarchical vision transformer.
+For Spherical, inputs are randomly rotated on the sphere. Design for arbitrary 3D orientations, and keep inference independent per sample without relying on other samples or dataset order.
 
 - Implement the model directly in standard PyTorch and train from scratch (no pretrained weights, opaque third-party model wrappers, or custom CUDA/Triton/C++ kernels).
 - Keep data loading, evaluation, model definition, and training cleanly separated; save the best checkpoint and validation metrics, and support checkpoint-only evaluation.

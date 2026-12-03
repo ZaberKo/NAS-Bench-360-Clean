@@ -46,7 +46,7 @@ The `seeds-v1` release contains a seed project for each of the ten tasks and an 
 
 Extract the archive into an empty directory. Each project under `seeds/` has its own `.git` directory with the baseline and final seed commits, a README, and a `uv.lock` file. Download the datasets separately using the command above.
 
-The [seed workflow](seeds/README.md) describes how to generate a seed from a task folder. The additional ViT seed uses its own [Spherical ViT prompt](seed_prompt_spherical.md).
+The [seed workflow](seeds/README.md) describes how to generate a seed from a task folder. Spherical uses [its own prompt](seed_prompt_spherical.md), and the additional ViT seed uses the [Spherical ViT prompt](seed_prompt_spherical_vit.md).
 
 ## Acknowledgments
 
