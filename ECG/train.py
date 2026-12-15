@@ -67,7 +67,8 @@ def main():
     parser.add_argument("--data-root", type=Path, default=Path("data"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs"))
     parser.add_argument("--epochs", type=int, default=50)
-    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--batch-size", type=int, default=32, help="Training windows per batch (default: %(default)s).")
+    parser.add_argument("--eval-batch-size", type=int, default=256, help="Evaluation windows per batch (default: %(default)s).")
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--seed", type=int, default=2)
@@ -76,10 +77,11 @@ def main():
     if (
         args.epochs < 1
         or args.batch_size < 1
+        or args.eval_batch_size < 1
         or args.workers < 0
         or not (math.isfinite(args.lr) and args.lr > 0)
     ):
-        parser.error("Use positive finite epochs, batch size, and lr, and nonnegative workers.")
+        parser.error("Use positive epochs, batch sizes and learning rate, and nonnegative workers.")
 
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -97,7 +99,7 @@ def main():
         num_workers=args.workers, pin_memory=pin_memory,
     )
     val_loader = DataLoader(
-        val_data, batch_size=args.batch_size, shuffle=False,
+        val_data, batch_size=args.eval_batch_size, shuffle=False, drop_last=False,
         num_workers=args.workers, pin_memory=pin_memory,
     )
 

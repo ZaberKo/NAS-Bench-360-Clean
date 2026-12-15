@@ -40,6 +40,8 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 Each `data.py` exposes `load_split(root, split)` for loading `train`, `val`, or `test` individually. The training scripts train on `train`, validate on `val`, print per-epoch metrics, and write `train.jsonl` and the best `checkpoint.pt` under `--output-dir` (default `outputs/`). The `test` split is reserved for final evaluation.
 
+Use `--batch-size` for training and `--eval-batch-size` for validation. FSD50k and PSICOV accept only `--batch-size` for training and evaluate one variable-length example at a time. Validation includes the final partial batch.
+
 ## Seeds
 
 The `seeds-v1` release contains a seed project for each of the ten tasks and an additional `Spherical_ViT` project. [Release notes](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/tag/seeds-v1) · [Download the `.txz` with Git history](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/download/seeds-v1/nas-bench-360-seeds-v1.txz)
