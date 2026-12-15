@@ -1,6 +1,6 @@
 # Task: NAS-Bench-360 Spherical
 
-Classify 60×60 RGB spherically projected CIFAR-100 images into 100 fine-grained classes. Metric: 0–1 error (1 − top-1 accuracy), lower is better. Loss: `CrossEntropyLoss`.
+Classify 60×60 RGB spherically projected CIFAR-100 images into 100 fine-grained classes. Inputs are randomly rotated on the sphere. The classifier must handle arbitrary 3D orientations using each image alone. Metric: 0–1 error (1 − top-1 accuracy), lower is better. Loss: `CrossEntropyLoss`.
 
 ## Data
 
