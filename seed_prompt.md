@@ -7,10 +7,10 @@ Use the existing data loader and train/validation workflow as references, preser
 - Train on the dataset's `train` split and evaluate on its `val` split. Keep `test`-split loading intact for final evaluation, but do not access or inspect the `test` split.
 - At evaluation time, preprocess and predict each example independently, without relying on its dataset index, order, or other examples. Preserve any required aggregation within an example.
 - You may consult related work. Update `README.md` to document your approach and cite sources while preserving the original task description.
-- Use Python 3.12+, Google-style docstrings, and PEP 585/604 type hints. Omit `from __future__ import annotations` and `TYPE_CHECKING` imports.
-- Manage a project-local `.venv` with `uv`. Declare dependencies in `pyproject.toml` and generate `uv.lock`.
+- Use Google-style docstrings and PEP 585/604 type hints. Omit `from __future__ import annotations` and `TYPE_CHECKING` imports.
+- Use `uv` to manage a project-local `.venv` with Python 3.12 and `torch==2.15.0` from PyPI. Generate `uv.lock`.
 - Train and evaluate in FP32 with PyTorch’s default precision settings. Do not add mixed precision or precision switches.
 - Use one GPU per run. On NVIDIA systems, set `CUDA_VISIBLE_DEVICES` on the command line rather than in code.
-- Run only a short smoke test on real data with `uv run --locked`. Verify training, validation metric logging, and checkpoint-only evaluation. Starting from raw inputs, verify that reordering a few validation examples or changing batch composition where supported leaves predictions unchanged within numerical tolerance.
+- Run only a short smoke test on real data with `uv run --locked`. Verify the Python and PyTorch versions, training, validation metric logging, and checkpoint-only evaluation. Starting from raw inputs, verify that reordering a few validation examples or changing batch composition where supported leaves predictions unchanged within numerical tolerance.
 - Use an independent read-only subagent to review the repository for bugs, logical and mathematical soundness, data leakage, split and metric fidelity, and unused leftover code. Fix any real issues yourself, re-run the smoke test, and repeat the review until no real issues remain.
 - Once the review and smoke test pass, commit your changes. Do not commit `.venv`, datasets, or temporary smoke-test artifacts.
