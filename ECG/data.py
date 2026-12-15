@@ -8,6 +8,9 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
+TRAIN_STRIDES = (500, 500 // 6, 500 // 2, 500 // 20)
+EVAL_STRIDE = 25
+
 
 def record_indices(count):
     # Match two sklearn train_test_split calls with random_state=0.
@@ -21,7 +24,7 @@ def record_indices(count):
 
 
 class ECGWindows(Dataset):
-    def __init__(self, data, indices):
+    def __init__(self, data, indices, *, training=False):
         label_map = {"N": 0, "A": 1, "O": 2, "~": 3}
         self.records = {}
         self.windows = []
@@ -29,7 +32,7 @@ class ECGWindows(Dataset):
             signal = np.asarray(data["data"][record_id], dtype=np.float32)
             normalized = (signal - signal.mean()) / max(float(signal.std()), 1e-12)
             label = label_map[data["label"][record_id]]
-            stride = (500, 500 // 6, 500 // 2, 500 // 20)[label]
+            stride = TRAIN_STRIDES[label] if training else EVAL_STRIDE
             self.records[record_id] = normalized, label
             self.windows.extend((record_id, start) for start in range(0, len(signal) - 1000, stride))
 
@@ -48,4 +51,4 @@ def load_split(root, split):
     with (Path(root) / "challenge2017.pkl").open("rb") as source:
         data = pickle.load(source)
     ids = record_indices(len(data["data"]))
-    return ECGWindows(data, ids[split])
+    return ECGWindows(data, ids[split], training=split == "train")
