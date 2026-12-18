@@ -44,11 +44,11 @@ Use `--batch-size` for training and `--eval-batch-size` for validation. FSD50k a
 
 ## Seeds
 
-The `seeds-v1` release contains a seed project for each of the ten tasks and an additional `Spherical_ViT` project. [Release notes](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/tag/seeds-v1) · [Download the `.txz` with Git history](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/download/seeds-v1/nas-bench-360-seeds-v1.txz)
+[Download the 11 seed projects](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/download/seeds-v2/nas-bench-360-seeds-v2.txz) · [Release notes and commit IDs](https://github.com/ZaberKo/NAS-Bench-360-Clean/releases/tag/seeds-v2)
 
-Extract the archive into an empty directory. Each project under `seeds/` has its own `.git` directory with the baseline and final seed commits, a README, and a `uv.lock` file. Download the datasets separately using the command above.
+Extract the `seeds-v2` archive into an empty directory. Each project under `seeds/` includes its own Git history, README, and `uv.lock`. Download the datasets separately using the command above.
 
-Follow the [seed workflow](seeds/README.md) with the [shared prompt](seed_prompt.md) for all ten tasks. For the additional `Spherical_ViT` seed, use the [ViT prompt](seed_prompt_spherical_vit.md).
+The [seed workflow](seeds/README.md) uses the [shared prompt](seed_prompt.md) for eight tasks, the [1D prompt](seed_prompt_1d.md) for ECG and NinaPro, and the [ViT prompt](seed_prompt_spherical_vit.md) for the additional `Spherical_ViT` project.
 
 ## Acknowledgments
 
